@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [src]
   pull_request:
   # update-sdk.yml starts it on the branch it pushes.
   workflow_dispatch:
