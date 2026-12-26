@@ -10,8 +10,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
       - run: rustup target add wasm32-unknown-unknown
-      - run: cargo install --locked --git https://github.com/horizon-rust/horizon --rev "$REV" cargo-horizon-mod
-      # Switch the template from a native mod to a sandboxed one
+      - id: tool
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: horizon-tool-${{ env.REV }}
+      - if: steps.tool.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/horizon-rust/horizon --rev "$REV" cargo-horizon-mod
+      - if: steps.tool.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: horizon-tool-${{ env.REV }}
       - run: |
           awk '/^\[/{skip = ($0 ~ /^\[+native[].]/)} !skip' horizon-mod.toml > tmp && mv tmp horizon-mod.toml
           grep -q 'package.metadata.horizon' Cargo.toml || printf '\n[package.metadata.horizon]\nsdk = "%s"\n' "$REV" >> Cargo.toml
@@ -20,3 +30,6 @@ jobs:
         with:
           name: orbital-cannon
           path: target/horizon-mod/*.hmod
+      - name: Show spawn functions
+        if: always()
+        run: grep -rhE 'pub fn [a-z_]*(summon|explo|spawn)' --include=mod_api_generated_host.rs . | cut -c1-250 || true
